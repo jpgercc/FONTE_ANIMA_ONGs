@@ -1,0 +1,22 @@
+[
+  {
+    "nome": "Amigo Bicho",
+    "tipo": "adocao",
+    "desc": "Quer adotar um bicho? Lindos cães adultos aguardam uma família!",
+    "img": "assets/img/amigo_bicho.jpg",
+    "contato": "https://www.instagram.com/amigobichors",
+    "localizacoes": [
+      { "estado": "RS", "cidade": "Porto Alegre" }
+    ]
+  },
+  {
+    "nome": "Associação Riograndense de Proteção aos Animais (ARPA)",
+    "tipo": "doacao",
+    "desc": " Serviços veterinários acessíveis, manter abrigo para animais abandonados e promover a posse responsável.",
+    "img": "assets/img/arpa.jpg",
+    "contato": "https://wa.me/5548999990012",
+    "localizacoes": [
+      { "estado": "RS", "cidade": null }
+    ]
+  }
+]

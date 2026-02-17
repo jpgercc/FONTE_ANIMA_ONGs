@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FONTE ÂNIMA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <span class="logo">FONTE<span>ÂNIMA</span></span>
+      <p class="tagline">ONGs de Proteção Animal em todo Brasil</p>
+      <p class="header-desc">Encontre organizações <b>confiáveis</b> e comprometidas com o bem-estar dos animais. Sua doação salva vidas.</p>
+    </div>
+  </header>
+
+  <div class="filters-section">
+    <div class="filters-inner">
+
+      <div class="filter-group">
+        <label class="filter-label" for="filter-estado">Estado</label>
+        <select id="filter-estado">
+          <option value="">Todos os estados</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="filter-cidade">Cidade</label>
+        <select id="filter-cidade" disabled>
+          <option value="">Todas as cidades</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="filter-tipo">Tipo de serviço</label>
+        <select id="filter-tipo">
+          <option value="">Todos os serviços</option>
+          <option value="adocao">Adoção</option>
+          <option value="doacao">Doação</option>
+          <option value="outros">Outros</option>
+        </select>
+      </div>
+
+      <div class="results-count" id="results-count"></div>
+    </div>
+  </div>
+
+  <main>
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <span>organizações parceiras</span>
+      <div class="divider-line"></div>
+    </div>
+    <div class="cards-grid" id="cards-grid">
+      <div class="loading-state">
+        <div class="paw">🐾</div>
+        <p>Carregando ONGs...</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Feito com <strong>♥</strong> pelos animais do Brasil &nbsp;·&nbsp; FONTE ÂNIMA &copy; 2025
+  </footer>
+
+  <script>
+    const JSON_URL = 'assets/data/ongs.json';
+
+    const badgeLabels = { adocao: 'Adoção', doacao: 'Doação', outros: 'Outros' };
+    const badgeClass  = { adocao: 'badge-adocao', doacao: 'badge-doacao', outros: 'badge-outros' };
+
+    const nomeEstado = {
+      AC:'Acre', AL:'Alagoas', AP:'Amapá', AM:'Amazonas', BA:'Bahia',
+      CE:'Ceará', DF:'Distrito Federal', ES:'Espírito Santo', GO:'Goiás',
+      MA:'Maranhão', MT:'Mato Grosso', MS:'Mato Grosso do Sul', MG:'Minas Gerais',
+      PA:'Pará', PB:'Paraíba', PR:'Paraná', PE:'Pernambuco', PI:'Piauí',
+      RJ:'Rio de Janeiro', RN:'Rio Grande do Norte', RS:'Rio Grande do Sul',
+      RO:'Rondônia', RR:'Roraima', SC:'Santa Catarina', SP:'São Paulo',
+      SE:'Sergipe', TO:'Tocantins'
+    };
+
+    let ongs = [];
+
+    // ─── FILTROS ─────────────────────────────────────────────────
+    function ongMatchesLocalizacao(ong, estadoVal, cidadeVal) {
+      if (!estadoVal && !cidadeVal) return true;
+      return ong.localizacoes.some(loc => {
+        const estadoOk = !estadoVal || loc.estado === estadoVal;
+        const cidadeOk = !cidadeVal || loc.cidade === null || loc.cidade === cidadeVal;
+
+        return estadoOk && cidadeOk;
+      });
+    }
+    // ─── RENDER ──────────────────────────────────────────────────
+
+    function renderCards() {
+      const estadoVal = document.getElementById('filter-estado').value;
+      const cidadeVal = document.getElementById('filter-cidade').value;
+      const tipoVal   = document.getElementById('filter-tipo').value;
+      const grid      = document.getElementById('cards-grid');
+
+      const filtered = ongs.filter(o =>
+        ongMatchesLocalizacao(o, estadoVal, cidadeVal) &&
+        (!tipoVal || o.tipo === tipoVal)
+      );
+
+      const count = filtered.length;
+      document.getElementById('results-count').textContent =
+        count === 0 ? 'Nenhum resultado' :
+        count === 1 ? '1 ONG encontrada' :
+        `${count} ONGs encontradas`;
+
+      if (count === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="paw">🐾</div>
+            <p>Nenhuma ONG encontrada com esses filtros.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((o, i) => `
+        <div class="card" style="animation-delay:${i * 0.07}s">
+          <div class="card-img-wrap">
+            <img
+              class="card-img lazy"
+              src=""
+              data-src="${o.img}"
+              alt="${o.nome}"
+              onerror="this.src='assets/img/placeholder.png'"
+            >
+            <span class="card-badge ${badgeClass[o.tipo]}">${badgeLabels[o.tipo]}</span>
+          </div>
+          <div class="card-body">
+            <span class="card-location">${formatLocalizacoes(o.localizacoes)}</span>
+            <h2 class="card-title">${o.nome}</h2>
+            <p class="card-desc">${o.desc}</p>
+          </div>
+          <div class="card-footer">
+            <a href="${o.contato}" target="_blank" rel="noopener" class="card-btn">Entrar em contato</a>
+          </div>
+        </div>
+      `).join('');
+
+      observeLazyImages();
+    }
+
+    function formatLocalizacoes(localizacoes) {
+      const porEstado = {};
+      localizacoes.forEach(({ estado, cidade }) => {
+        if (!porEstado[estado]) porEstado[estado] = [];
+        porEstado[estado].push(cidade);
+      });
+
+      return Object.entries(porEstado)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([estado, cidades]) => `${estado} · ${cidades.join(', ')}`)
+        .join('  ·  ');
+    }
+
+    // ─── SELECTS ─────────────────────────────────────────────────
+
+    function populateEstados() {
+      const select = document.getElementById('filter-estado');
+      const estados = [...new Set(
+        ongs.flatMap(o => o.localizacoes.map(l => l.estado))
+      )].sort();
+
+      estados.forEach(uf => {
+        const opt = document.createElement('option');
+        opt.value = uf;
+        opt.textContent = `${uf} — ${nomeEstado[uf] || uf}`;
+        select.appendChild(opt);
+      });
+    }
+
+    function populateCidades(estadoVal) {
+      const select = document.getElementById('filter-cidade');
+      select.innerHTML = '<option value="">Todas as cidades</option>';
+
+      if (!estadoVal) {
+        select.disabled = true;
+        return;
+      }
+
+      const cidades = [...new Set(
+        ongs
+          .flatMap(o => o.localizacoes)
+          .filter(l => l.estado === estadoVal)
+          .map(l => l.cidade)
+      )].sort();
+
+      cidades.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        select.appendChild(opt);
+      });
+
+      select.disabled = false;
+    }
+
+    // ─── EVENTOS ─────────────────────────────────────────────────
+
+    document.getElementById('filter-estado').addEventListener('change', function () {
+      populateCidades(this.value);
+      renderCards();
+    });
+
+    document.getElementById('filter-cidade').addEventListener('change', renderCards);
+    document.getElementById('filter-tipo').addEventListener('change', renderCards);
+
+    // ─── LAZY LOAD ───────────────────────────────────────────────
+
+    const imgObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        const src = img.dataset.src;
+        if (!src) return;
+        img.src = src;
+        img.removeAttribute('data-src');
+        img.classList.remove('lazy');
+        observer.unobserve(img);
+      });
+    }, { rootMargin: '100px 0px', threshold: 0 });
+
+    function observeLazyImages() {
+      document.querySelectorAll('img.lazy[data-src]').forEach(img => imgObserver.observe(img));
+    }
+
+    // ─── INIT ────────────────────────────────────────────────────
+
+    async function init() {
+      try {
+        const res = await fetch(JSON_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ongs = await res.json();
+        populateEstados();
+        renderCards();
+      } catch (err) {
+        console.error('Erro ao carregar ongs.json:', err);
+        document.getElementById('cards-grid').innerHTML = `
+          <div class="empty-state">
+            <div class="paw">🐾</div>
+            <p>Não foi possível carregar as ONGs. Tente novamente mais tarde.</p>
+          </div>`;
+        document.getElementById('results-count').textContent = '';
+      }
+    }
+
+    init();
+  </script>
+
+</body>
+</html>
